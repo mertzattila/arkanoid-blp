@@ -180,11 +180,36 @@ void game_tick(game_t *g, const config_t *cfg) {
         g->ball_dy = -g->ball_dy;
     }
 
-    /* --- teglak --- */
-    if (game_hit_brick(g, nx, ny)) {
-        /* fuggolegesen fordulunk vissza egy talalatnal */
+    /* --- teglak ---
+     * A labda atlosan mozog (dx es dy egyszerre valtozik). Ha csak a vegso
+     * (nx,ny) cellat neznenk, a labda "atugorhatna" egy teglat (tunneling),
+     * es a kulso tegla helyett a belsot utne ki. Ezert tengelyenkent,
+     * kulon vizsgaljuk a fuggoleges es a vizszintes erintkezest a labda
+     * jelenlegi (ball_x, ball_y) pozicioja fele.
+     *
+     * - fuggoleges erintkezes: (ball_x, ny) cella  -> dy fordul
+     * - vizszintes erintkezes: (nx, ball_y) cella  -> dx fordul
+     * - ha egyik sem, de az atlos (nx,ny) cella tegla (sarok) -> mindketto fordul
+     */
+    bool hit_v = game_hit_brick(g, g->ball_x, ny);
+    bool hit_h = game_hit_brick(g, nx, g->ball_y);
+
+    if (hit_v) {
         g->ball_dy = -g->ball_dy;
-        ny = g->ball_y + g->ball_dy;
+        ny = g->ball_y; /* nem lepunk bele a teglaba */
+    }
+    if (hit_h) {
+        g->ball_dx = -g->ball_dx;
+        nx = g->ball_x; /* nem lepunk bele a teglaba */
+    }
+
+    /* sarok eset: sem fuggolegesen, sem vizszintesen nem volt tegla, de az
+     * atlos cella igen - ekkor mindket iranyban visszafordulunk */
+    if (!hit_v && !hit_h && game_hit_brick(g, nx, ny)) {
+        g->ball_dx = -g->ball_dx;
+        g->ball_dy = -g->ball_dy;
+        nx = g->ball_x;
+        ny = g->ball_y;
     }
 
     /* --- ut (paddle) --- */
