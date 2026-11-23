@@ -26,9 +26,6 @@
 /** @brief A beerkezo sor maximalis hossza (prefix + szam + lezaras). */
 #define RX_LINE_MAX 16
 
-/** @brief Gomblekerdezes gyakorisaga / autorepeat idokoze (ms). */
-#define BUTTON_REPEAT_MS 90U
-
 /*******************************************************************************
  ***************************  LOCAL VARIABLES   ********************************
  ******************************************************************************/
@@ -41,12 +38,6 @@ static uint16_t rx_len = 0;
 static uint32_t last_score = 0;
 static uint32_t last_lives = 0;
 static char last_state = PROTO_STATE_RUNNING;
-
-/** @brief Gombok elozo allapota es a kovetkezo ismetles idopontja. */
-static bool prev_left = false;
-static bool prev_right = false;
-static uint32_t next_repeat_left = 0;
-static uint32_t next_repeat_right = 0;
 
 /*******************************************************************************
  **************************   LOCAL FUNCTIONS   ********************************
@@ -140,11 +131,6 @@ void game_init(void)
   last_score = 0;
   last_lives = 0;
   last_state = PROTO_STATE_RUNNING;
-
-  prev_left = false;
-  prev_right = false;
-  next_repeat_left = 0;
-  next_repeat_right = 0;
 }
 
 void game_handle_rx(uint8_t character)
@@ -166,42 +152,19 @@ void game_handle_rx(uint8_t character)
 
 void game_poll_buttons(uint32_t now)
 {
-  bool left = board_button_pressed(BOARD_BUTTON_LEFT);
-  bool right = board_button_pressed(BOARD_BUTTON_RIGHT);
+  (void)now; /* a callback-alapu gombkezeleshez nem kell ido */
 
-  /* --- bal gomb (PB0) --- */
-  if (left) {
-    /* lenyomas pillanata: azonnali parancs + repeat idozites inditasa */
-    if (!prev_left) {
-      board_write_byte(PROTO_MOVE_LEFT);
-      next_repeat_left = now + BUTTON_REPEAT_MS;
-    }
-    /* nyomva tartas: idoszakos ismetles (folyamatos mozgatas) */
-    else if ((int32_t)(now - next_repeat_left) >= 0) {
-      board_write_byte(PROTO_MOVE_LEFT);
-      next_repeat_left = now + BUTTON_REPEAT_MS;
-    }
-  }
-  prev_left = left;
+  /* A gombokat a Simple Button komponens kezeli megszakitasbol: egy-egy
+   * lenyomas egy esemenyt general, amit itt egyszer szolgalunk ki. Minden
+   * lenyomas egy "mozdulat" (az utot egy lepessel arrebb tolja a Linux oldal). */
 
-  /* --- jobb gomb (PB1) --- */
-  if (right) {
-    if (!prev_right) {
-      board_write_byte(PROTO_MOVE_RIGHT);
-      next_repeat_right = now + BUTTON_REPEAT_MS;
-    } else if ((int32_t)(now - next_repeat_right) >= 0) {
-      board_write_byte(PROTO_MOVE_RIGHT);
-      next_repeat_right = now + BUTTON_REPEAT_MS;
-    }
+  /* --- bal gomb (PB0) -> balra --- */
+  if (board_button_take_press(BOARD_BUTTON_LEFT)) {
+    board_write_byte(PROTO_MOVE_LEFT);
   }
-  prev_right = right;
 
-  /* --- mindket gomb egyszerre: labda / jatek inditasa --- */
-  /* csak az egyuttes lenyomas pillanataban kuldunk 'G'-t, egyszer */
-  static bool prev_both = false;
-  bool both = left && right;
-  if (both && !prev_both) {
-    board_write_byte(PROTO_LAUNCH);
+  /* --- jobb gomb (PB1) -> jobbra --- */
+  if (board_button_take_press(BOARD_BUTTON_RIGHT)) {
+    board_write_byte(PROTO_MOVE_RIGHT);
   }
-  prev_both = both;
 }

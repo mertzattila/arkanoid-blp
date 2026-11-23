@@ -56,10 +56,17 @@ BoardStatus board_write(const char *message);
 BoardStatus board_write_byte(uint8_t byte);
 
 /**
- * @brief Egy nyomogomb aktualis allapota (lenyomva = true).
+ * @brief Egy nyomogomb legutobbi lenyomas-esemenyenek kiolvasasa es torlese.
+ *
+ * @details
+ *   A gombokat a "Simple Button" software component kezeli, a lenyomast egy
+ *   callback (sl_button_on_change) jegyzi fel. Ez a fuggveny megmondja, hogy
+ *   az utolso hivas ota volt-e lenyomas, es egyben torli is a jelzot (igy egy
+ *   lenyomast pontosan egyszer szolgal ki).
+ *
  * @param[in] button A lekerdezett gomb (BOARD_BUTTON_LEFT / _RIGHT).
- * @return true, ha a gomb eppen le van nyomva.
+ * @return true, ha a legutobbi hivas ota volt lenyomas.
  */
-bool board_button_pressed(BoardButton button);
+bool board_button_take_press(BoardButton button);
 
 #endif /* BOARD_H */

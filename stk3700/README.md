@@ -31,27 +31,37 @@ Linux oldalon fut**; a kártya feladata kettős:
    - **GPIO**, **USART/UART** (EMLIB: `em_gpio`, `em_usart`, `em_cmu`, `em_core`)
    - **Segment LCD** driver (a `segmentlcd.h` / `segmentlcd.c` ehhez tartozik,
      ezt a minta/BSP biztosítja — ezért nincs itt külön `segmentlcd.c`)
+   - **Simple Button** komponens, **két példánnyal**: `btn0` és `btn1`
+     (a Project Configurator → Software Components → Simple Button). Ezek adják a
+     `sl_button_btn0` / `sl_button_btn1` instance-eket és hívják a mi
+     `sl_button_on_change()` callbackünket.
 4. Fordítsd és flasheld a kártyára.
 
 A `segmentlcd.c` / `segmentlcd.h` és a Silicon Labs rendszerfájlok
 (`sl_system_*`, `em_*`) a Simplicity Studio projekt részei; ezeket **nem**
 másoltuk ide, mert a BSP adja őket.
 
-## Hardver-feltételezések
+## Hardver / komponens-feltételezések
 
 - **UART0**, Location 1 (TX: PE0, RX: PE1), **115200 baud, 8N1** — a VCOM-on
   keresztül jelenik meg Linux oldalon (pl. `/dev/ttyACM0`).
-- **PB0** nyomógomb: PortB 9. láb — ütő **balra** (`L`).
-- **PB1** nyomógomb: PortB 10. láb — ütő **jobbra** (`R`).
-- **PB0 + PB1 együtt:** labda / játék **indítása** (`G`).
+- **Nyomógombok a "Simple Button" komponensen keresztül** (nem közvetlen GPIO):
+  - `sl_button_btn0` = **BTN0 (PB0)** → ütő **balra** (`L`)
+  - `sl_button_btn1` = **BTN1 (PB1)** → ütő **jobbra** (`R`)
+  - A gomb-GPIO-k konfigurálását és a lekérdezést a komponens végzi; mi csak a
+    `sl_button_on_change()` callbackben jegyezzük fel a lenyomást.
 
-A gombok aktív alacsonyak (lenyomva `0`), belső felhúzással.
+A játék / labda **indítását és a szünetet a Linux oldalról** (szóköz, `p`)
+kezeljük; a kártya két gombja csak az ütő balra/jobbra mozgatására szolgál.
+(A protokoll a `G`/`P` parancsokat is tartalmazza, de a kártya nem küldi őket.)
 
 ## Soros (UART) protokoll
 
 Lásd `protocol.h`. Röviden:
 
-**Kártya → Linux** (1 byte/parancs): `L` balra, `R` jobbra, `G` indítás, `P` szünet.
+**Kártya → Linux** (1 byte/parancs): `L` balra, `R` jobbra.
+(A protokoll `G` indítás / `P` szünet parancsait a kártya nem küldi — azokat a
+Linux oldalról kezeljük.)
 
 **Linux → Kártya** (`\n`-nel zárt sorok):
 `S<pontszám>`, `V<életek>`, `T<szint>`, `M<állapot>` (R/P/W/O).
@@ -60,11 +70,13 @@ Lásd `protocol.h`. Röviden:
 
 - **Alsó, numerikus kijelző:** aktuális pontszám (`S` üzenetből).
 - **Felső, alfanumerikus kijelző:** az állapottól függően
-  `LIFE <n>` (futás közben, `V`/`M` alapján), `PAUSE`, `WIN` vagy `GAMEOVER`.
+  `LIFE <n>` (futás közben), `PAUSE`, `WIN` vagy `GAMEOVER`.
 
-## Kapcsolat a tanszéki mintával
+## Kapcsolat a tanszéki mintákkal
 
-A `board.c` UART- és időalap-rétege a tanszéki "Banánfa" mintából származik;
-kiegészítettük a két nyomógomb kezelésével (`board_button_pressed`) és egy
-egy-byte-os küldő segédfüggvénnyel (`board_write_byte`). A `main.c`/`app.c`
-szerkezete a minta super loopját követi.
+A `board.c` UART- és időalap-rétege a "Banánfa" mintából származik; kiegészítve
+egy egy-byte-os küldő segédfüggvénnyel (`board_write_byte`). A nyomógombokat a
+Snake-minta megoldása szerint a **Simple Button** komponens kezeli
+(`sl_button_on_change` callback, `sl_button_btn0` / `sl_button_btn1`
+instance-ek), a `board.c` ezt csomagolja a `board_button_take_press()` mögé.
+A `main.c` / `app.c` szerkezete a Banánfa-minta super loopját követi.

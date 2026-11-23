@@ -20,6 +20,10 @@
 #include "em_gpio.h"
 #include "em_usart.h"
 
+/* Simple Button software component (a nyomogombokhoz) */
+#include "sl_simple_button.h"
+#include "sl_simple_button_instances.h"
+
 /*******************************************************************************
  *******************************   DEFINES   ***********************************
  ******************************************************************************/
@@ -35,14 +39,6 @@
 /** @brief UART0 RX lab (Location 1) */
 #define UART_RX_PORT gpioPortE
 #define UART_RX_PIN 1
-
-/** @brief PB0 nyomogomb (STK3700: PortB 9. lab) */
-#define BTN0_PORT gpioPortB
-#define BTN0_PIN 9
-
-/** @brief PB1 nyomogomb (STK3700: PortB 10. lab) */
-#define BTN1_PORT gpioPortB
-#define BTN1_PIN 10
 
 /** @brief 32 byte-os korpuffer merete a UART0 RX szamara */
 #define RX_BUFFER_SIZE 32
@@ -66,6 +62,14 @@ static volatile uint16_t rx_tail = 0;
 static volatile uint8_t tx_buffer[TX_BUFFER_SIZE];
 static volatile uint16_t tx_head = 0;
 static volatile uint16_t tx_tail = 0;
+
+/**
+ * @brief A nyomogombok lenyomas-jelzoi (a Simple Button callback allitja be,
+ *        a board_button_take_* fuggvenyek torlik). Egy-egy lenyomast egyszer
+ *        szolgaltatnak ki (esemeny-jellegu kezeles).
+ */
+static volatile bool btn0_pressed_event = false; /* PB0 (bal)  */
+static volatile bool btn1_pressed_event = false; /* PB1 (jobb) */
 
 /*******************************************************************************
  **************************   INTERRUPT HANDLERS   *****************************
@@ -129,10 +133,8 @@ static void gpio_init(void)
   GPIO_PinModeSet(UART_TX_PORT, UART_TX_PIN, gpioModePushPull, 1);
   GPIO_PinModeSet(UART_RX_PORT, UART_RX_PIN, gpioModeInput, 0);
 
-  /* nyomogombok bemenetkent, belso felhuzassal (a gombok fold fele kapcsolnak,
-   * ezert lenyomva '0'-t, felengedve '1'-et olvasunk) */
-  GPIO_PinModeSet(BTN0_PORT, BTN0_PIN, gpioModeInputPull, 1);
-  GPIO_PinModeSet(BTN1_PORT, BTN1_PIN, gpioModeInputPull, 1);
+  /* A nyomogombok GPIO-jat NEM itt konfiguraljuk: azt a "Simple Button"
+   * software component intezi (a sl_system_init() hivja az init-jet). */
 }
 
 /***************************************************************************//**
@@ -231,12 +233,43 @@ BoardStatus board_write_byte(uint8_t byte)
   return board_write(buf);
 }
 
-bool board_button_pressed(BoardButton button)
+/***************************************************************************//**
+ * @brief A Simple Button komponens callback-je gombesemenyre.
+ *
+ * @details
+ *   A sl_system_init() altal inicializalt Simple Button komponens hivja meg,
+ *   amikor valamelyik gomb allapota valtozik. Mi csak a LENYOMAST jegyezzuk
+ *   fel (nem a felengedest), es a megfelelo esemeny-jelzot beallitjuk. A
+ *   jelzot a board_button_take_* fuggveny olvassa ki es torli.
+ *
+ * @param[in] handle A valtozast kivalto gomb peldanya.
+ ******************************************************************************/
+void sl_button_on_change(const sl_button_t *handle)
 {
-  /* a gombok lenyomva '0'-t adnak (aktiv alacsony), ezert invertalunk */
-  if (button == BOARD_BUTTON_LEFT) {
-    return GPIO_PinInGet(BTN0_PORT, BTN0_PIN) == 0;
-  } else {
-    return GPIO_PinInGet(BTN1_PORT, BTN1_PIN) == 0;
+  if (sl_button_get_state(handle) == SL_SIMPLE_BUTTON_PRESSED) {
+    if (handle == &sl_button_btn0) {
+      btn0_pressed_event = true; /* PB0 - bal */
+    } else if (handle == &sl_button_btn1) {
+      btn1_pressed_event = true; /* PB1 - jobb */
+    }
   }
+}
+
+bool board_button_take_press(BoardButton button)
+{
+  bool pressed = false;
+
+  /* a flag kiolvasasa es torlese kritikus szakaszban, hogy ne vesszen el
+   * egy, a callbackben kozben beallitott esemeny */
+  CORE_CRITICAL_SECTION(
+    if (button == BOARD_BUTTON_LEFT) {
+      pressed = btn0_pressed_event;
+      btn0_pressed_event = false;
+    } else {
+      pressed = btn1_pressed_event;
+      btn1_pressed_event = false;
+    }
+  );
+
+  return pressed;
 }
