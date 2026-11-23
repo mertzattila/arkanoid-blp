@@ -1,0 +1,12 @@
+# build konyvtar
+/build/
+/out/
+
+# eredmenytabla (futas kozben keletkezik)
+scoreboard.txt
+
+# szerkeszto / rendszer allomanyok
+*.o
+*.obj
+.vscode/
+.DS_Store

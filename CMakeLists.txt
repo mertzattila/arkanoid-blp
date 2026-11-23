@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(arkanoid C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# fejlecek helye
+include_directories(include)
+
+# forditasi figyelmeztetesek bekapcsolasa (tiszta kod)
+add_compile_options(-Wall -Wextra)
+
+add_executable(arkanoid
+    src/main.c
+    src/config.c
+    src/game.c
+    src/render.c
+    src/serial.c
+    src/scoreboard.c
+)
