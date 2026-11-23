@@ -13,6 +13,7 @@
 #define ANSI_HIDE    "\033[?25l"   /* kurzor elrejtese            */
 #define ANSI_SHOW    "\033[?25h"   /* kurzor megjelenitese        */
 #define ANSI_RESET   "\033[0m"     /* szinek alaphelyzetbe        */
+#define ANSI_EOL     "\033[K"      /* sor torlese a kurzortol a vegeig */
 
 /* szinek a kulonbozo elemekhez */
 #define C_FRAME   "\033[1;34m"     /* keret: kek          */
@@ -46,8 +47,10 @@ void render_init(void) {
         /* kanonikus mod es visszhang kikapcsolasa: a billentyuk azonnal,
          * Enter es kijelzes nelkul erkeznek a programhoz */
         raw.c_lflag &= ~(ICANON | ECHO);
-        /* legalabb 1 karakterre varunk, idokorlat nelkul (a poll() intezi) */
-        raw.c_cc[VMIN] = 1;
+        /* nem blokkolo olvasas: a read() azonnal visszater, ha nincs tobb
+         * karakter (VMIN=0, VTIME=0). Igy a billentyu-feldolgozo ciklus nem
+         * ragad be a read()-ben, a varakozast a poll() intezi. */
+        raw.c_cc[VMIN] = 0;
         raw.c_cc[VTIME] = 0;
         tcsetattr(STDIN_FILENO, TCSANOW, &raw);
     }
@@ -80,7 +83,7 @@ void render_draw(const game_t *g) {
     for (int x = 0; x < BOARD_WIDTH; x++) {
         putchar('#');
     }
-    printf(ANSI_RESET "\n");
+    printf(ANSI_RESET ANSI_EOL "\n");
 
     /* --- jatekter soronkent --- */
     for (int y = 1; y < BOARD_HEIGHT - 1; y++) {
@@ -125,7 +128,7 @@ void render_draw(const game_t *g) {
             }
         }
 
-        printf(C_FRAME "#" ANSI_RESET "\n");
+        printf(C_FRAME "#" ANSI_RESET ANSI_EOL "\n");
     }
 
     /* --- also keret --- */
@@ -133,7 +136,7 @@ void render_draw(const game_t *g) {
     for (int x = 0; x < BOARD_WIDTH; x++) {
         putchar('#');
     }
-    printf(ANSI_RESET "\n");
+    printf(ANSI_RESET ANSI_EOL "\n");
 
     /* --- allapotsor --- */
     const char *state_str = "";
@@ -145,7 +148,7 @@ void render_draw(const game_t *g) {
     case GS_GAMEOVER: state_str = "JATEK VEGE"; break;
     }
 
-    printf(C_STATUS "Pont: %-6u  Elet: %-2u  Szint: %-2u  Allapot: %s        " ANSI_RESET "\n",
+    printf(C_STATUS "Pont: %-6u  Elet: %-2u  Szint: %-2u  Allapot: %s" ANSI_RESET ANSI_EOL "\n",
            g->score, g->lives, g->level, state_str);
 
     render_help();
@@ -158,5 +161,5 @@ void render_draw(const game_t *g) {
 void render_help(void) {
     printf("\033[2m"
            "Iranyitas: [a]/[d] mozgas  [szokoz] inditas  [p] szunet  [q] kilepes"
-           "\033[0m    \n");
+           "\033[0m" ANSI_EOL "\n");
 }

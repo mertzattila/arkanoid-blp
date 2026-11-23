@@ -142,14 +142,11 @@ int main(int argc, char *argv[]) {
         /* --- billentyuzet esemeny (stdin) --- */
         if (fds[0].revents & (POLLIN | POLLHUP)) {
             char c;
-            ssize_t rd;
 
-            /* EOF a standard bemeneten (pl. lezart pipe): kilepes */
-            if (fds[0].revents & POLLHUP) {
-                g_quit = 1;
-            }
-
-            while ((rd = read(STDIN_FILENO, &c, 1)) == 1) {
+            /* a VMIN=0 beallitas miatt a read() nem blokkol: egyesevel
+             * kiolvassuk az osszes keszen allo karaktert, majd a ciklus
+             * magatol kilep, amint nincs tobb (read() 0-at ad vissza). */
+            while (read(STDIN_FILENO, &c, 1) == 1) {
                 switch (c) {
                 case 'a':
                 case 'A':
@@ -182,11 +179,6 @@ int main(int argc, char *argv[]) {
                 if (g_quit) {
                     break;
                 }
-            }
-
-            /* read() == 0: a standard bemenet lezarodott (EOF) */
-            if (rd == 0) {
-                g_quit = 1;
             }
         }
 
