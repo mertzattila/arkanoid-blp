@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #ifndef ARKANOID_PROTOCOL_H
 #define ARKANOID_PROTOCOL_H
 

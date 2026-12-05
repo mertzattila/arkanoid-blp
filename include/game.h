@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #ifndef ARKANOID_GAME_H
 #define ARKANOID_GAME_H
 
@@ -19,9 +22,13 @@ typedef struct {
     int score;
 } game_t;
 
+/// @brief Inicializalja a jatek kezdoallapotat.
 void game_init(game_t *game, const config_t *cfg);
+/// @brief Feldolgoz egy vezerloparancsot.
 bool game_command(game_t *game, const config_t *cfg, char command);
+/// @brief Lepteti a labdat es kezeli az utkozeseket.
 bool game_step(game_t *game, const config_t *cfg);
+/// @brief Ellenorzi, hogy van-e tegla a megadott koordinatan.
 bool game_has_brick(const game_t *game, const config_t *cfg, int x, int y);
 
 #endif

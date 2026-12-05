@@ -1,4 +1,7 @@
-/***************************************************************************//**
+/// @file
+/// @brief STK3700 firmware-modul.
+
+/// ***********************************************************************/**
  * @file game.h
  * @brief Arkanoid kartya-oldali logika: gombok -> UART, UART -> kijelzo.
  *
@@ -14,23 +17,19 @@
 
 #include <stdint.h>
 
-/** @brief A kartya-oldali logika inicializalasa. */
+/// @brief A kartya-oldali logika inicializalasa.
 void game_init(void);
 
-/**
- * @brief Egy, a Linuxtol UART-on erkezett karakter feldolgozasa.
- * @details A karaktereket soronkent gyujti ('\n' a sorvege), majd a teljes
- *          sort ertelmezi a protokoll szerint es frissiti a kijelzot.
- * @param[in] character A beerkezett byte.
- */
+/// @brief Egy, a Linuxtol UART-on erkezett karakter feldolgozasa.
+/// @details A karaktereket soronkent gyujti ('\n' a sorvege), majd a teljes
+///          sort ertelmezi a protokoll szerint es frissiti a kijelzot.
+/// @param[in] character A beerkezett byte.
 void game_handle_rx(uint8_t character);
 
-/**
- * @brief A nyomogombok lekerdezese es a vezerlo parancsok kuldese.
- * @details Nem-blokkolo: elindexeles (debounce) utan csak a gomb lenyomasanak
- *          pillanataban kuld parancsot, nem ismetelget.
- * @param[in] now Aktualis rendszerido ms-ben (board_millis()).
- */
+/// @brief A nyomogombok lekerdezese es a vezerlo parancsok kuldese.
+/// @details Nem-blokkolo: elindexeles (debounce) utan csak a gomb lenyomasanak
+///          pillanataban kuld parancsot, nem ismetelget.
+/// @param[in] now Aktualis rendszerido ms-ben (board_millis()).
 void game_poll_buttons(uint32_t now);
 
 #endif /* GAME_H */

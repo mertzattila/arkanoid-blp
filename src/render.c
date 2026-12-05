@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #include <stdio.h>
 #include <sys/ioctl.h>
 #include <termios.h>
@@ -13,6 +16,7 @@
 
 static struct termios original;
 
+/// @brief Elokesziti a terminalt az interaktiv jatekhoz.
 int render_start(void)
 {
     if (tcgetattr(STDIN_FILENO, &original) < 0)
@@ -29,6 +33,7 @@ int render_start(void)
     return 0;
 }
 
+/// @brief Kirajzolja az aktualis jatekallapotot.
 void render_draw(const game_t *game, const config_t *cfg)
 {
     const char *states[] = {"INDITASRA KESZ", "FUT", "SZUNET", "GYOZELEM", "JATEK VEGE"};
@@ -62,6 +67,7 @@ void render_draw(const game_t *game, const config_t *cfg)
     fflush(stdout);
 }
 
+/// @brief Visszaallitja a terminal beallitasait.
 void render_stop(void)
 {
     tcsetattr(STDIN_FILENO, TCSANOW, &original);

@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #include <stdio.h>
 #include <string.h>
 
@@ -12,6 +15,7 @@ typedef struct {
     char name[PLAYER_SIZE];
 } score_t;
 
+/// @brief Hozzafuz egy eredmenyt az eredmenytabla fajljahoz.
 int scoreboard_add(const char *name, int score)
 {
     FILE *file = fopen(SCORE_FILE, "a");
@@ -22,6 +26,7 @@ int scoreboard_add(const char *name, int score)
     return written < 0 || closed != 0 ? -1 : 0;
 }
 
+/// @brief Kiirja a tiz legjobb mentett eredmenyt.
 void scoreboard_print(void)
 {
     FILE *file = fopen(SCORE_FILE, "r");

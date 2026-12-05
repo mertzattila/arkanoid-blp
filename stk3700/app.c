@@ -1,4 +1,7 @@
-/***************************************************************************//**
+/// @file
+/// @brief STK3700 firmware-modul.
+
+/// ***********************************************************************/**
  * @file app.c
  * @brief Felso szintu alkalmazas-fuggvenyek az Arkanoid kartya-oldalahoz.
  *
@@ -14,6 +17,7 @@
 #include "display.h"
 #include "game.h"
 
+/// @brief Inicializalja a kartya alkalmazasat.
 void app_init(void)
 {
   display_init();
@@ -21,6 +25,7 @@ void app_init(void)
   game_init();
 }
 
+/// @brief Feldolgozza a soros bemenetet es a gombok esemenyeit.
 void app_process_action(void)
 {
   /* 1. a Linuxtol erkezo osszes keszen allo karakter feldolgozasa */

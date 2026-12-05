@@ -1,4 +1,7 @@
-/***************************************************************************//**
+/// @file
+/// @brief STK3700 firmware-modul.
+
+/// ***********************************************************************/**
  * @file board.c
  * @brief Hardver absztrakcios reteg (HAL) az EFM32 (Giant Gecko) perifériakhoz.
  *
@@ -24,62 +27,61 @@
 #include "sl_simple_button.h"
 #include "sl_simple_button_instances.h"
 
-/*******************************************************************************
- *******************************   DEFINES   ***********************************
- ******************************************************************************/
+/// ****************************************************************************
+/// ******************************   DEFINES   ***********************************
+/// ****************************************************************************
 
-/** @brief USB virtualis COM port engedelyezo lab */
+/// @brief USB virtualis COM port engedelyezo lab
 #define VCOM_ENABLE_PORT gpioPortF
 #define VCOM_ENABLE_PIN 7
 
-/** @brief UART0 TX lab (Location 1) */
+/// @brief UART0 TX lab (Location 1)
 #define UART_TX_PORT gpioPortE
 #define UART_TX_PIN 0
 
-/** @brief UART0 RX lab (Location 1) */
+/// @brief UART0 RX lab (Location 1)
 #define UART_RX_PORT gpioPortE
 #define UART_RX_PIN 1
 
-/** @brief 32 byte-os korpuffer merete a UART0 RX szamara */
+/// @brief 32 byte-os korpuffer merete a UART0 RX szamara
 #define RX_BUFFER_SIZE 32
 
-/** @brief A szoftveres TX korpuffer merete (hosszabb uzenetekhez is eleg) */
+/// @brief A szoftveres TX korpuffer merete (hosszabb uzenetekhez is eleg)
 #define TX_BUFFER_SIZE 128
 
-/*******************************************************************************
- ***************************  LOCAL VARIABLES   ********************************
- ******************************************************************************/
+/// ****************************************************************************
+/// **************************  LOCAL VARIABLES   ********************************
+/// ****************************************************************************
 
-/** @brief Globalis idoalap, a SysTick 1 ms-enkent novel. */
+/// @brief Globalis idoalap, a SysTick 1 ms-enkent novel.
 static volatile uint32_t msTicks;
 
-/** @brief Korpuffer a UART0 RX szamara */
+/// @brief Korpuffer a UART0 RX szamara
 static volatile uint8_t rx_buffer[RX_BUFFER_SIZE];
 static volatile uint16_t rx_head = 0;
 static volatile uint16_t rx_tail = 0;
 
-/** @brief Korpuffer a UART0 TX szamara */
+/// @brief Korpuffer a UART0 TX szamara
 static volatile uint8_t tx_buffer[TX_BUFFER_SIZE];
 static volatile uint16_t tx_head = 0;
 static volatile uint16_t tx_tail = 0;
 
-/**
- * @brief A nyomogombok lenyomas-jelzoi (a Simple Button callback allitja be,
- *        a board_button_take_* fuggvenyek torlik). Egy-egy lenyomast egyszer
- *        szolgaltatnak ki (esemeny-jellegu kezeles).
- */
+/// @brief A nyomogombok lenyomas-jelzoi (a Simple Button callback allitja be,
+///        a board_button_take_* fuggvenyek torlik). Egy-egy lenyomast egyszer
+///        szolgaltatnak ki (esemeny-jellegu kezeles).
 static volatile bool btn0_pressed_event = false; /* PB0 (bal)  */
 static volatile bool btn1_pressed_event = false; /* PB1 (jobb) */
 
-/*******************************************************************************
- **************************   INTERRUPT HANDLERS   *****************************
- ******************************************************************************/
+/// ****************************************************************************
+/// *************************   INTERRUPT HANDLERS   *****************************
+/// ****************************************************************************
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief UART0 vetel (RX) megszakitas-kezelo.
  * @details A beerkezo byte-ot a korpufferbe teszi; ha a puffer tele van,
  *          eldobja az uj byte-ot a legregebbi olvasatlan adat megorzesere.
  ******************************************************************************/
+/// @brief Kiszolgalja az UART veteli megszakitasat.
 void UART0_RX_IRQHandler(void)
 {
   uint8_t incoming_byte = USART_RxDataGet(UART0);
@@ -93,12 +95,13 @@ void UART0_RX_IRQHandler(void)
   }
 }
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief UART0 adas (TX) megszakitas-kezelo.
  * @details Amikor a hardver TX puffere ures (TXBL), a szoftveres
  *          korpufferbol tolti fel. Ha nincs tobb adat, letiltja a TXBL
  *          megszakitast.
  ******************************************************************************/
+/// @brief Kiszolgalja az UART kuldesi megszakitasat.
 void UART0_TX_IRQHandler(void)
 {
   if (tx_head != tx_tail) { /* van olvasatlan adat */
@@ -109,21 +112,23 @@ void UART0_TX_IRQHandler(void)
   }
 }
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief SysTick idozito megszakitas-kezelo (1 ms-enkent).
  ******************************************************************************/
+/// @brief Frissiti az ezredmasodperces idoszamlalot.
 void SysTick_Handler(void)
 {
   msTicks++;
 }
 
-/*******************************************************************************
- **************************   LOCAL FUNCTIONS   ********************************
- ******************************************************************************/
+/// ****************************************************************************
+/// *************************   LOCAL FUNCTIONS   ********************************
+/// ****************************************************************************
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief GPIO labak inicializalasa (UART labak, nyomogombok, VCOM).
  ******************************************************************************/
+/// @brief Beallitja a kartya GPIO labait.
 static void gpio_init(void)
 {
   CMU_ClockEnable(cmuClock_GPIO, 1);
@@ -137,9 +142,10 @@ static void gpio_init(void)
    * software component intezi (a sl_system_init() hivja az init-jet). */
 }
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief UART0 inicializalasa 115200 baud, 8N1, RX megszakitassal.
  ******************************************************************************/
+/// @brief Inicializalja az UART periferiat.
 static void uart_init(void)
 {
   USART_InitAsync_TypeDef init = USART_INITASYNC_DEFAULT;
@@ -161,9 +167,9 @@ static void uart_init(void)
   NVIC_EnableIRQ(UART0_TX_IRQn);
 }
 
-/*******************************************************************************
- **************************   GLOBAL FUNCTIONS   *******************************
- ******************************************************************************/
+/// ****************************************************************************
+/// *************************   GLOBAL FUNCTIONS   *******************************
+/// ****************************************************************************
 
 void board_init(void)
 {
@@ -174,11 +180,13 @@ void board_init(void)
   SysTick_Config(CMU_ClockFreqGet(cmuClock_CORE) / 1000U);
 }
 
+/// @brief Visszaadja a kartya ezredmasodperces idoszamlalojat.
 uint32_t board_millis(void)
 {
   return msTicks;
 }
 
+/// @brief Egy bajtot olvas a fogadasi pufferbol.
 bool board_read_char(uint8_t *character)
 {
   bool received = false;
@@ -194,6 +202,7 @@ bool board_read_char(uint8_t *character)
   return received;
 }
 
+/// @brief Sorba allit egy szoveget UART-kuldesre.
 BoardStatus board_write(const char *message)
 {
   if (*message == '\0') {
@@ -224,6 +233,7 @@ BoardStatus board_write(const char *message)
   return BOARD_OK;
 }
 
+/// @brief Sorba allit egy bajtot UART-kuldesre.
 BoardStatus board_write_byte(uint8_t byte)
 {
   /* egyetlen byte kuldese: egy 2 elemu, null-terminalt sztringkent */
@@ -233,7 +243,7 @@ BoardStatus board_write_byte(uint8_t byte)
   return board_write(buf);
 }
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief A Simple Button komponens callback-je gombesemenyre.
  *
  * @details
@@ -244,6 +254,7 @@ BoardStatus board_write_byte(uint8_t byte)
  *
  * @param[in] handle A valtozast kivalto gomb peldanya.
  ******************************************************************************/
+/// @brief Fogadja a nyomogomb allapotvaltozasat.
 void sl_button_on_change(const sl_button_t *handle)
 {
   if (sl_button_get_state(handle) == SL_SIMPLE_BUTTON_PRESSED) {
@@ -255,6 +266,7 @@ void sl_button_on_change(const sl_button_t *handle)
   }
 }
 
+/// @brief Kiolvassa es torli a gombnyomas esemenyet.
 bool board_button_take_press(BoardButton button)
 {
   bool pressed = false;

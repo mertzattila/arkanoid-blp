@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -6,6 +9,7 @@
 
 #include "config.h"
 
+/// @brief Ellenorzi es szamma alakitja a szoveget.
 static int number(const char *text, int min, int max)
 {
     char *end;
@@ -16,12 +20,14 @@ static int number(const char *text, int min, int max)
     return (int)value;
 }
 
+/// @brief Ellenorzi a jatekosnev hosszat es tartalmat.
 static bool valid_name(const char *name)
 {
     return strlen(name) < PLAYER_SIZE && name[strspn(name, " \t")] != '\0' &&
            !strpbrk(name, "\r\n");
 }
 
+/// @brief Kiirja a parancssori sugot.
 static void help(const char *program)
 {
     printf("Hasznalat: %s [kapcsolok]\n"
@@ -34,6 +40,7 @@ static void help(const char *program)
            program);
 }
 
+/// @brief Beallitja az alapertekeket es feldolgozza az inditasi kapcsolokat.
 int config_parse(config_t *cfg, int argc, char **argv)
 {
     *cfg = (config_t){
@@ -73,6 +80,7 @@ int config_parse(config_t *cfg, int argc, char **argv)
     return 0;
 }
 
+/// @brief Beker egy egesz szamot a megadott tartomanybol.
 static int ask(const char *label, int *value, int min, int max)
 {
     char input[64];
@@ -101,6 +109,7 @@ static int ask(const char *label, int *value, int min, int max)
     }
 }
 
+/// @brief A terminalmenuben modositja a jatek beallitasait.
 int config_menu(config_t *cfg)
 {
     puts("ARKANOID - Jatekbeallitasok");

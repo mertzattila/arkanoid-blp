@@ -1,4 +1,7 @@
-/***************************************************************************//**
+/// @file
+/// @brief STK3700 firmware-modul.
+
+/// ***********************************************************************/**
  * @file game.c
  * @brief Arkanoid kartya-oldali logika: gombok -> UART, UART -> kijelzo.
  *
@@ -19,34 +22,35 @@
 #include <stdlib.h>
 #include <string.h>
 
-/*******************************************************************************
- *******************************   DEFINES   ***********************************
- ******************************************************************************/
+/// ****************************************************************************
+/// ******************************   DEFINES   ***********************************
+/// ****************************************************************************
 
-/** @brief A beerkezo sor maximalis hossza (prefix + szam + lezaras). */
+/// @brief A beerkezo sor maximalis hossza (prefix + szam + lezaras).
 #define RX_LINE_MAX 16
 
-/*******************************************************************************
- ***************************  LOCAL VARIABLES   ********************************
- ******************************************************************************/
+/// ****************************************************************************
+/// **************************  LOCAL VARIABLES   ********************************
+/// ****************************************************************************
 
-/** @brief A Linuxtol erkezo aktualis, meg nem lezart sor puffere. */
+/// @brief A Linuxtol erkezo aktualis, meg nem lezart sor puffere.
 static char rx_line[RX_LINE_MAX];
 static uint16_t rx_len = 0;
 
-/** @brief Legutobb kijelzett jatekallas (hogy csak valtozaskor rajzoljunk). */
+/// @brief Legutobb kijelzett jatekallas (hogy csak valtozaskor rajzoljunk).
 static uint32_t last_score = 0;
 static uint32_t last_lives = 0;
 static char last_state = PROTO_STATE_RUNNING;
 
-/*******************************************************************************
- **************************   LOCAL FUNCTIONS   ********************************
- ******************************************************************************/
+/// ****************************************************************************
+/// *************************   LOCAL FUNCTIONS   ********************************
+/// ****************************************************************************
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief A felso alfanumerikus kijelzon megjeleniti az aktualis allapotot.
  * @details Allapottol fuggo rovid szoveg + az eletek szama.
  ******************************************************************************/
+/// @brief Frissiti a kijelzon a jatekallapotot.
 static void refresh_text(void)
 {
   char buf[12];
@@ -72,10 +76,11 @@ static void refresh_text(void)
   }
 }
 
-/***************************************************************************//**
+/// ***********************************************************************/**
  * @brief Egy teljes, '\n'-nel lezart sor feldolgozasa a protokoll szerint.
  * @param[in] line Null-terminalt sor (a lezaro '\n' mar nincs benne).
  ******************************************************************************/
+/// @brief Feldolgoz egy teljes protokolluzenetet.
 static void process_line(const char *line)
 {
   if (line[0] == '\0') {
@@ -121,9 +126,9 @@ static void process_line(const char *line)
   }
 }
 
-/*******************************************************************************
- **************************   GLOBAL FUNCTIONS   *******************************
- ******************************************************************************/
+/// ****************************************************************************
+/// *************************   GLOBAL FUNCTIONS   *******************************
+/// ****************************************************************************
 
 void game_init(void)
 {
@@ -133,6 +138,7 @@ void game_init(void)
   last_state = PROTO_STATE_RUNNING;
 }
 
+/// @brief Feldolgoz egy beerkezett soros bajtot.
 void game_handle_rx(uint8_t character)
 {
   if (character == '\n') {
@@ -150,6 +156,7 @@ void game_handle_rx(uint8_t character)
   }
 }
 
+/// @brief Kiolvassa a gombokat es elkuldi a vezerloparancsokat.
 void game_poll_buttons(uint32_t now)
 {
   (void)now; /* a callback-alapu gombkezeleshez nem kell ido */

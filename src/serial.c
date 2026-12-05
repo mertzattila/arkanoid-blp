@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #include <asm/termbits.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -8,6 +11,7 @@
 #include "protocol.h"
 #include "serial.h"
 
+/// @brief Megnyitja es beallitja a soros eszkozt.
 int serial_open(const char *device, int baud)
 {
     int fd = open(device, O_RDWR | O_NOCTTY | O_NONBLOCK);
@@ -28,6 +32,7 @@ int serial_open(const char *device, int baud)
     return fd;
 }
 
+/// @brief Elkuldi az aktualis jatekallapotot a soros eszkoznek.
 void serial_send_state(int fd, const game_t *game)
 {
     if (fd < 0)

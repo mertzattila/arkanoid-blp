@@ -1,4 +1,7 @@
-/***************************************************************************//**
+/// @file
+/// @brief STK3700 firmware-modul.
+
+/// ***********************************************************************/**
  * @file main.c
  * @brief main() belepesi pont (Silicon Labs super loop).
  *******************************************************************************
@@ -17,6 +20,7 @@
 #include "sl_system_process_action.h"
 #endif // SL_CATALOG_KERNEL_PRESENT
 
+/// @brief Inicializalja az alkalmazast es futtatja a fo ciklust.
 int main(void)
 {
   // A Silicon Labs eszkoz, rendszer es szolgaltatasok inicializalasa.

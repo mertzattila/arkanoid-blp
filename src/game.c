@@ -1,6 +1,10 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #include "game.h"
 #include "protocol.h"
 
+/// @brief Az uto fole helyezi a labdat es beallitja a kezdo iranyt.
 static void reset_ball(game_t *game)
 {
     game->paddle_x = (BOARD_WIDTH - PADDLE_WIDTH) / 2;
@@ -10,6 +14,7 @@ static void reset_ball(game_t *game)
     game->dy = -1;
 }
 
+/// @brief Inicializalja a jatek kezdoallapotat.
 void game_init(game_t *game, const config_t *cfg)
 {
     *game = (game_t){.state = READY, .lives = cfg->lives};
@@ -20,6 +25,7 @@ void game_init(game_t *game, const config_t *cfg)
     reset_ball(game);
 }
 
+/// @brief Feldolgoz egy vezerloparancsot.
 bool game_command(game_t *game, const config_t *cfg, char command)
 {
     switch (command) {
@@ -59,6 +65,7 @@ bool game_command(game_t *game, const config_t *cfg, char command)
 }
 
 /* Egy tegla harom karakter, utana egy ures hely kovetkezik. */
+/// @brief Ellenorzi, hogy van-e tegla a megadott koordinatan.
 bool game_has_brick(const game_t *game, const config_t *cfg, int x, int y)
 {
     if (x < 2 || y < 1 || y > cfg->rows)
@@ -67,6 +74,7 @@ bool game_has_brick(const game_t *game, const config_t *cfg, int x, int y)
     return col < BRICK_COLS && (x - 2) % 4 < 3 && game->bricks[y - 1][col];
 }
 
+/// @brief Eltavolitja az eltalalt teglat es jovairja a pontot.
 static bool hit_brick(game_t *game, const config_t *cfg, int x, int y)
 {
     if (!game_has_brick(game, cfg, x, y))
@@ -77,6 +85,7 @@ static bool hit_brick(game_t *game, const config_t *cfg, int x, int y)
     return true;
 }
 
+/// @brief Lepteti a labdat es kezeli az utkozeseket.
 bool game_step(game_t *game, const config_t *cfg)
 {
     if (game->state != RUNNING)

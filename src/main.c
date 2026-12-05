@@ -1,3 +1,6 @@
+/// @file
+/// @brief Linuxos Arkanoid-modul.
+
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
