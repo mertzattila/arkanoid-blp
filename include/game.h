@@ -13,7 +13,7 @@ typedef struct {
     int paddle_x;
     int x, y;
     int dx, dy;
-    bool bricks[MAX_BRICK_ROWS][MAX_BRICK_COLS];
+    bool bricks[MAX_BRICK_ROWS][BRICK_COLS];
     int bricks_left;
     int lives;
     int score;

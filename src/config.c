@@ -38,7 +38,7 @@ int config_parse(config_t *cfg, int argc, char **argv)
 {
     *cfg = (config_t){
         .device = "/dev/ttyACM0", .baud = 115200, .speed_ms = 120,
-        .rows = 5, .cols = MAX_BRICK_COLS, .lives = 3, .player = "player"
+        .rows = 5, .lives = 3, .player = "player"
     };
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         help(argv[0]);

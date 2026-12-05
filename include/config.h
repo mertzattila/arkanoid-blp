@@ -6,7 +6,7 @@
 #define BOARD_WIDTH 42
 #define BOARD_HEIGHT 16
 #define MAX_BRICK_ROWS 10
-#define MAX_BRICK_COLS 10
+#define BRICK_COLS 10
 #define PLAYER_SIZE 32
 
 typedef struct {
@@ -14,7 +14,6 @@ typedef struct {
     int baud;
     int speed_ms;
     int rows;
-    int cols;
     int lives;
     char player[PLAYER_SIZE];
     bool scores_only;

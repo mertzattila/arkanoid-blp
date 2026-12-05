@@ -14,9 +14,9 @@ void game_init(game_t *game, const config_t *cfg)
 {
     *game = (game_t){.state = READY, .lives = cfg->lives};
     for (int row = 0; row < cfg->rows; row++)
-        for (int col = 0; col < cfg->cols; col++)
+        for (int col = 0; col < BRICK_COLS; col++)
             game->bricks[row][col] = true;
-    game->bricks_left = cfg->rows * cfg->cols;
+    game->bricks_left = cfg->rows * BRICK_COLS;
     reset_ball(game);
 }
 
@@ -64,7 +64,7 @@ bool game_has_brick(const game_t *game, const config_t *cfg, int x, int y)
     if (x < 2 || y < 1 || y > cfg->rows)
         return false;
     int col = (x - 2) / 4;
-    return col < cfg->cols && (x - 2) % 4 < 3 && game->bricks[y - 1][col];
+    return col < BRICK_COLS && (x - 2) % 4 < 3 && game->bricks[y - 1][col];
 }
 
 static bool hit_brick(game_t *game, const config_t *cfg, int x, int y)
