@@ -1,6 +1,8 @@
 # Arkanoid – Beágyazott Linux és platformjai
 
-Készítő: **Prohászka Domonkos**
+Készítő:    **Simon-Fiala Máté**
+            **Mertz Attila**
+            **Prohászka Domonkos**
 
 A cél az összes tégla kiütése. Az ütő a Linux termináljából és az STK3700 két gombjával is mozgatható. A játék színes pályát rajzol, a kártya a pontszámot és a játékállást mutatja. A téglasorok száma, a kezdő életek száma és a játékos neve a terminálos menüben állítható be.
 
