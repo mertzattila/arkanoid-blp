@@ -132,9 +132,11 @@ static int ask(const char *label, int *value, int min, int max)
         char *newline = strchr(input, '\n');
         /* Ha nem fert bele a sor a pufferbe, kitakaritjuk a maradekot sorvegeig,
          * kulonben a kovetkezo kerdesnel olvasna be a maradek karaktereket. */
-        if (!newline && !feof(stdin)) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF) {}
+        if (!newline) {
+            int c = getchar();
+            while (c != '\n' && c != EOF) {
+                c = getchar();
+            }
             puts("Tul hosszu ertek.");
             continue;
         }
