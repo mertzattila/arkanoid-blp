@@ -1,228 +1,179 @@
+#include <errno.h>
 #include <poll.h>
 #include <signal.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <sys/syslog.h>
 #include <time.h>
 #include <unistd.h>
 
-#include "config.h"
+#include "../include/config.h"
 #include "game.h"
+#include "protocol.h"
 #include "render.h"
 #include "scoreboard.h"
 #include "serial.h"
 
-/* ---------------------------------------------------------------------------
- *  Arkanoid - Linux oldali foprogram
- * ---------------------------------------------------------------------------
- *  A program felepitese a laborokon tanult beagyazott Linux alkalmazas-
- *  szerkezetet koveti:
- *    - konfiguracio (alapertelmezes -> config fajl -> parancssor)
- *    - naplozas a syslog alrendszeren keresztul
- *    - egyszalu esemenyhurok poll() rendszerhivassal (pszeudo-parhuzamos
- *      mukodes: egyszerre varunk a billentyuzetre, a soros portra es a
- *      jatekora idozitojere, versenyhelyzet nelkul)
- *    - jelzeskezeles a biztonsagos kilepeshez (terminal visszaallitasa)
- * ------------------------------------------------------------------------- */
+/// Kilepesi keres jelzese a fo ciklusnak.
+static volatile sig_atomic_t quit;
+/// A terminal atmeretezese utan uj rajzolas szukseges.
+static volatile sig_atomic_t redraw;
 
-/* kilepest jelzo globalis flag (a jelzeskezelo allitja be) */
-static volatile sig_atomic_t g_quit = 0;
-
-/* ---------------------------------------------------------------------------
- *  Jelzeskezelo: SIGINT / SIGTERM eseten tiszta kilepest kezdemenyezunk
- * ------------------------------------------------------------------------- */
-static void sig_handler(int signo) {
-    (void)signo;
-    g_quit = 1;
+/// @brief Leallitast ker a fo ciklustol.
+/// @param signal_number A fogadott jelzes szama.
+static void stop(int signal_number)
+{
+    (void)signal_number;
+    quit = 1;
 }
 
-/* ---------------------------------------------------------------------------
- *  Monoton ido lekerdezese ezredmasodpercben (a jatekora idozitesehez)
- * ------------------------------------------------------------------------- */
-static long now_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+/// @brief Ujrarajzolast ker a terminal meretvaltozasakor.
+/// @param signal_number A fogadott jelzes szama.
+static void resize(int signal_number)
+{
+    (void)signal_number;
+    redraw = 1;
 }
 
-int main(int argc, char *argv[]) {
-    /* --- kapcsolodas a rendszernaplohoz --- */
-    openlog("arkanoid", LOG_PID, LOG_USER);
+/// @brief Kiolvassa a monoton orat.
+/// @return Az ora allasa ezredmasodpercben.
+static long long now_ms(void)
+{
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC, &time);
+    long long seconds = time.tv_sec;
+    return seconds * 1000 + time.tv_nsec / 1000000;
+}
 
-    /* --- konfiguracio osszeallitasa (3 szint, novekvo precedencia) --- */
+/// @brief A billentyut a soros protokoll parancskodjara forditja.
+/// @param key A terminalrol beolvasott karakter.
+/// @return A parancskod, vagy nulla, ha nincs jatekparancs.
+static char keyboard_command(char key)
+{
+    switch (key) {
+    case 'a': case 'A': return PROTO_MOVE_LEFT;
+    case 'd': case 'D': return PROTO_MOVE_RIGHT;
+    case ' ': return PROTO_LAUNCH;
+    case 'p': case 'P': return PROTO_PAUSE;
+    case 'q': case 'Q': case '~': quit = 1; break;
+    }
+    return '\0';
+}
+
+/// @brief Feldolgozza a beallitasokat es futtatja a jatek esemenyciklusat.
+/// @param argc A parancssori argumentumok szama.
+/// @param argv A parancssori argumentumok.
+/// @return A program kilepesi allapota.
+int main(int argc, char **argv)
+{
     config_t cfg;
-    config_set_defaults(&cfg);
-
-    /* elso korben csak a config fajl utvonalat (-f) kell ismernunk, ezert
-     * eloszor a teljes parancssort feldolgozzuk az alapertelmezes folott,
-     * majd betoltjuk a config fajlt, vegul MEGISMET a parancssort, hogy az
-     * felulirja a config fajlbol jott ertekeket. Igy a parancssor mindig
-     * nyer a konfiguracios fajl felett. */
-    config_parse_args(&cfg, argc, argv);
-    config_load_file(&cfg, cfg.config_path);
-    optind = 1; /* a getopt ujrainditasa a masodik korhoz */
-    config_parse_args(&cfg, argc, argv);
-
-    /* naplozasi szint beallitasa */
-    setlogmask(LOG_UPTO(cfg.loglevel));
-    config_log(&cfg);
-
-    /* --- -H kapcsolo: csak az eredmenytablat irjuk ki, majd kilepunk --- */
-    if (cfg.show_scoreboard) {
-        scoreboard_print(cfg.score_path);
-        closelog();
+    int result = config_parse(&cfg, argc, argv);
+    if (result != 0)
+        return result < 0 ? EXIT_FAILURE : EXIT_SUCCESS;
+    if (cfg.scores_only) {
+        scoreboard_print();
         return EXIT_SUCCESS;
     }
-
-    /* --- jelzeskezelok beallitasa --- */
-    struct sigaction sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sa_handler = sig_handler;
-    sigaction(SIGINT, &sa, NULL);
-    sigaction(SIGTERM, &sa, NULL);
-
-    /* --- soros port megnyitasa (ha nem csak-Linux modban vagyunk) --- */
-    int sfd = -1;
-    if (!cfg.no_serial) {
-        sfd = serial_open(cfg.serial_dev, cfg.serial_speed);
-        if (sfd == -1) {
-            fprintf(stderr,
-                    "Figyelem: a soros port (%s) nem nyithato meg, "
-                    "csak Linux modban futok.\n"
-                    "(Indithatod -N kapcsoloval is a soros port nelkul.)\n",
-                    cfg.serial_dev);
-            syslog(LOG_WARNING, "Soros port nelkul folytatom (csak Linux mod).");
-        }
+    if (cfg.menu) {
+        /// A menu puffereles nelkul olvas, mert a jatek kesobb read()-et hasznal.
+        setvbuf(stdin, NULL, _IONBF, 0);
+        if (config_menu(&cfg) < 0)
+            return EXIT_SUCCESS;
     }
 
-    /* --- jatek inicializalasa --- */
+    struct sigaction action = {.sa_handler = stop};
+    sigemptyset(&action.sa_mask);
+    sigaction(SIGINT, &action, NULL);
+    sigaction(SIGTERM, &action, NULL);
+    action.sa_handler = resize;
+    sigaction(SIGWINCH, &action, NULL);
+
+    if (render_start() < 0) {
+        fputs("A jatekot interaktiv terminalban inditsd.\n", stderr);
+        return EXIT_FAILURE;
+    }
+    int serial = serial_open(cfg.device, cfg.baud);
+    if (serial < 0) {
+        perror(cfg.device);
+        puts("Soros port nelkul folytatom.");
+    }
+
     game_t game;
     game_init(&game, &cfg);
+    render_draw(&game, &cfg);
+    serial_send_state(serial, &game);
 
-    /* --- terminal elokeszitese (nyers mod, kepernyo) --- */
-    render_init();
-    render_draw(&game);
-    serial_send_state(sfd, &game);
+    /// A poll egyszerre figyeli a terminalt es a soros portot. A -1-es portot kihagyja.
+    struct pollfd fds[] = {{STDIN_FILENO, POLLIN, 0}, {serial, POLLIN, 0}};
+    long long next_step = now_ms() + cfg.speed_ms;
+    int status = EXIT_SUCCESS;
 
-    /* --- poll() esemenyforrasok osszeallitasa --- */
-    /* fds[0]: billentyuzet (stdin), fds[1]: soros port (ha van) */
-    struct pollfd fds[2];
-    nfds_t nfds = 1;
-    fds[0].fd = STDIN_FILENO;
-    fds[0].events = POLLIN;
-    if (sfd >= 0) {
-        fds[1].fd = sfd;
-        fds[1].events = POLLIN;
-        nfds = 2;
-    }
-
-    /* a jatekora kovetese: mikor volt az utolso jateklepes */
-    long last_tick = now_ms();
-
-    /* ======================= fo esemenyhurok ========================= */
-    while (!g_quit) {
-        /* a poll() idokorlatja annyi, amennyi a kovetkezo jateklepesig van */
-        long elapsed = now_ms() - last_tick;
-        int timeout = (int)((long)cfg.speed_ms - elapsed);
-        if (timeout < 0) {
-            timeout = 0;
+    while (!quit) {
+        if (redraw) {
+            redraw = 0;
+            render_draw(&game, &cfg);
+        }
+        /// Futo menetben legfeljebb a kovetkezo labdalepesig varunk.
+        long long remaining = next_step - now_ms();
+        int timeout = 250;
+        if (game.state == RUNNING)
+            timeout = remaining > 0 ? (int)remaining : 0;
+        if (poll(fds, 2, timeout) < 0) {
+            if (errno == EINTR)
+                continue;
+            perror("poll");
+            status = EXIT_FAILURE;
+            break;
         }
 
-        int ret = poll(fds, nfds, timeout);
-
-        if (ret == -1) {
-            if (g_quit) {
-                break; /* jelzes szakitotta meg a poll()-t */
-            }
-            continue;
-        }
-
-        /* --- billentyuzet esemeny (stdin) --- */
-        if (fds[0].revents & (POLLIN | POLLHUP)) {
-            char c;
-
-            /* a VMIN=0 beallitas miatt a read() nem blokkol: egyesevel
-             * kiolvassuk az osszes keszen allo karaktert, majd a ciklus
-             * magatol kilep, amint nincs tobb (read() 0-at ad vissza). */
-            while (read(STDIN_FILENO, &c, 1) == 1) {
-                switch (c) {
-                case 'a':
-                case 'A':
-                    game_move_left(&game);
-                    break;
-                case 'd':
-                case 'D':
-                    game_move_right(&game);
-                    break;
-                case ' ':
-                    if (game.state == GS_WIN || game.state == GS_GAMEOVER) {
-                        /* uj jatek inditasa a vege utan */
-                        game_init(&game, &cfg);
-                    } else {
-                        game_launch(&game);
-                    }
-                    break;
-                case 'p':
-                case 'P':
-                    game_toggle_pause(&game);
-                    break;
-                case 'q':
-                case 'Q':
-                case '~':
-                    g_quit = 1;
-                    break;
-                default:
-                    break;
+        bool changed = false;
+        for (int i = 0; i < 2 && !quit; i++) {
+            if (fds[i].revents & POLLIN) {
+                /// Az olvashatosagi jelzes utan forrasonkent egyszer olvasunk.
+                char input[32];
+                ssize_t count = read(fds[i].fd, input, sizeof(input));
+                if (i == 0 && count == 0)
+                    quit = 1;
+                for (ssize_t j = 0; j < count && !quit; j++) {
+                    game_state_t before = game.state;
+                    char command = i == 0 ? keyboard_command(input[j]) : input[j];
+                    if (game_command(&game, &cfg, command))
+                        changed = true;
+                    /// Inditaskor es folytataskor innen indul az uj lepeskoz.
+                    if (before != RUNNING && game.state == RUNNING)
+                        next_step = now_ms() + cfg.speed_ms;
                 }
-                if (g_quit) {
-                    break;
+            }
+
+            if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+                if (i == 0) {
+                    quit = 1;
+                } else {
+                    close(serial);
+                    fds[i].fd = -1;
+                    serial = -1;
                 }
             }
         }
+        if (quit)
+            break;
 
-        /* --- soros port esemeny (a kartyarol erkezo parancsok) --- */
-        if (nfds == 2 && (fds[1].revents & POLLIN)) {
-            serial_handle_input(sfd, &game);
+        if (game.state == RUNNING && now_ms() >= next_step) {
+            changed = game_step(&game, &cfg);
+            next_step = now_ms() + cfg.speed_ms;
+            /// Az eredmenyt a menetet befejezo lepes utan mentjuk.
+            if ((game.state == WIN || game.state == GAME_OVER) &&
+                scoreboard_add(cfg.player, game.score) < 0)
+                fputs("Az eredmenyt nem sikerult menteni.\n", stderr);
         }
 
-        /* --- jatekora: jateklepes, ha letelt az ido --- */
-        if (now_ms() - last_tick >= (long)cfg.speed_ms) {
-            game_tick(&game, &cfg);
-            last_tick = now_ms();
-        }
-
-        /* --- ujrarajzolas es a kartya frissitese, ha valtozott az allapot --- */
-        if (game.dirty) {
-            render_draw(&game);
-            serial_send_state(sfd, &game);
-            game.dirty = false;
-
-            /* jatek vege: eredmeny mentese a scoreboardba (egyszer) */
-            static bool saved = false;
-            if ((game.state == GS_WIN || game.state == GS_GAMEOVER) && !saved) {
-                scoreboard_add(cfg.score_path, cfg.player, game.score);
-                saved = true;
-            } else if (game.state == GS_READY && game.score == 0) {
-                saved = false; /* uj jatek kezdodott, engedjuk ujra menteni */
-            }
+        if (changed) {
+            render_draw(&game, &cfg);
+            serial_send_state(serial, &game);
         }
     }
 
-    /* ======================= kilepes / takaritas ===================== */
-    render_restore();
-
-    if (sfd >= 0) {
-        close(sfd);
-    }
-
-    /* az eredmenytabla kiirasa a terminalra kilepeskor */
-    printf("Koszonjuk a jatekot, %s!\n", cfg.player);
-    scoreboard_print(cfg.score_path);
-
-    syslog(LOG_INFO, "Arkanoid leall. Vegso pontszam: %u", game.score);
-    closelog();
-
-    return EXIT_SUCCESS;
+    render_stop();
+    if (serial >= 0)
+        close(serial);
+    return status;
 }

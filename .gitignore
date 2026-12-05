@@ -10,3 +10,5 @@ scoreboard.txt
 *.obj
 .vscode/
 .DS_Store
+/build-linux/
+/.cache/
