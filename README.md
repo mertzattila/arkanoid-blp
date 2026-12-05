@@ -1,14 +1,16 @@
 # Arkanoid – Beágyazott Linux és platformjai
 
-Készítő:    **Simon-Fiala Máté**
-            **Mertz Attila**
-            **Prohászka Domonkos**
+**Készítők**
+
+- **Simon-Fiala Máté**
+- **Mertz Attila**
+- **Prohászka Domonkos**
 
 A cél az összes tégla kiütése. Az ütő a Linux termináljából és az STK3700 két gombjával is mozgatható. A játék színes pályát rajzol, a kártya a pontszámot és a játékállást mutatja. A téglasorok száma, a kezdő életek száma és a játékos neve a terminálos menüben állítható be.
 
 ## Fordítás és indítás Linuxon
 
-A repó gyökérmappájából:
+A fordításhoz Linux, C11-et támogató C-fordító és CMake 3.22 vagy újabb verzió szükséges. A következő parancsokat a repó gyökérmappájából, interaktív terminálban futtasd.
 
 ```sh
 cmake -S . -B build
@@ -19,12 +21,14 @@ cmake --build build
 A `-m` nyitja meg a terminálos beállításokat. Enterrel elfogadható a felkínált érték. A program közvetlenül is indítható beállításokkal.
 
 ```sh
-./build/arkanoid -r 4 -u Domonkos
+./build/arkanoid -r 4 -u Jatekos
 ./build/arkanoid -H
 ./build/arkanoid -h
 ```
 
-A program a `/dev/ttyACM0` eszközön próbál csatlakozni az STK3700 kártyához. Ha a port nem nyitható meg, a játék billentyűzettel továbbra is használható. A `-H` az eredménytáblát, a `-h` a teljes súgót írja ki.
+A `-r 4` négy téglasort állít be, a `-u Jatekos` a játékos nevét adja meg. A `-h` a súgót írja ki.
+
+## Vezérlés és pontszám
 
 | Művelet | Terminál | STK3700 |
 |---|---|---|
@@ -33,12 +37,17 @@ A program a `/dev/ttyACM0` eszközön próbál csatlakozni az STK3700 kártyáho
 | Szünet / folytatás | `p` | |
 | Kilépés | `q` | |
 
-Téglánként 10 pont jár. A nyert és elvesztett menetek bekerülnek a `scoreboard.txt` fájlba. A `-H` a tíz legjobb eredményt mutatja csökkenő pontsorrendben.
+Téglánként 10 pont jár. A játék a befejezett menetek pontszámát és a játékos nevét az aktuális munkamappában lévő `scoreboard.txt` fájlba menti. A `-H` a tíz legjobb eredményt mutatja csökkenő pontsorrendben.
+
+## STK3700 csatlakoztatása
+
+A program a `/dev/ttyACM0` eszközön próbál csatlakozni az STK3700 kártyához (115200 baud, 8N1). Ha a port nem nyitható meg, a játék billentyűzettel továbbra is használható. A kártya programozásának lépéseit az [STK3700 útmutató](stk3700/README.md) írja le.
 
 ## Felépítés
 
 - **main.c** – a `poll()` egyszerre vár a billentyűzetre és a soros portra. A következő labdalépés ideje adja a várakozás időkorlátját.
 - **game.c** – kezeli az ütőt, a labdát, az ütközéseket és a játékmenet állapotát.
 - **render.c** – a terminál beállítása, színes kirajzolás és kilépéskor visszaállítás.
-- **config.c**, **scoreboard.c** – a kapcsolók és a terminálos beállítások feldolgozása, valamint az eredményfájl írása és olvasása.
-- **serial.c** – a Linuxos soros eszköz beállítása (alapból 115200, 8N1). A kártya `L` és `R` bájttal mozgatja az ütőt. A Linux `S` pontszámot, `V` életszámot, `T1` pályaszámot és `M` állapotot küld, újsorral lezárt sorokban. A kártyaoldali forrás és a telepítés leírása a [stk3700](stk3700/README.md) mappában van.
+- **config.c** – a parancssori kapcsolók és a terminálos menü kezelése.
+- **scoreboard.c** – az eredmények mentése, beolvasása és rendezése.
+- **serial.c** – a soros port beállítása és a játékállapot küldése. A kártya `L` és `R` bájttal mozgatja az ütőt. A Linux pontszámot (`S`), életszámot (`V`), pályaszámot (`T1`) és állapotot (`M`) küld, újsorral lezárt üzenetekben.
