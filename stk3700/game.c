@@ -1,7 +1,4 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file game.c
  * @brief Arkanoid kartya-oldali logika: gombok -> UART, UART -> kijelzo.
  *
@@ -11,7 +8,7 @@
  *       feldolgozza es a szegmenses LCD-n megjeleniti,
  *     - a ket nyomogombot figyeli, es lenyomasukkor vezerlo parancsot
  *       ('L' / 'R' / 'G') kuld a Linuxnak.
- ******************************************************************************/
+ */
 
 #include "game.h"
 
@@ -46,11 +43,10 @@ static char last_state = PROTO_STATE_RUNNING;
 /// *************************   LOCAL FUNCTIONS   ********************************
 /// ****************************************************************************
 
-/// ***********************************************************************/**
+/**
  * @brief A felso alfanumerikus kijelzon megjeleniti az aktualis allapotot.
  * @details Allapottol fuggo rovid szoveg + az eletek szama.
- ******************************************************************************/
-/// @brief Frissiti a kijelzon a jatekallapotot.
+ */
 static void refresh_text(void)
 {
   char buf[12];
@@ -76,11 +72,10 @@ static void refresh_text(void)
   }
 }
 
-/// ***********************************************************************/**
+/**
  * @brief Egy teljes, '\n'-nel lezart sor feldolgozasa a protokoll szerint.
  * @param[in] line Null-terminalt sor (a lezaro '\n' mar nincs benne).
- ******************************************************************************/
-/// @brief Feldolgoz egy teljes protokolluzenetet.
+ */
 static void process_line(const char *line)
 {
   if (line[0] == '\0') {

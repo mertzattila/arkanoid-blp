@@ -1,10 +1,7 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file app.h
  * @brief Felso szintu alkalmazas-fuggvenyek (Silicon Labs super loop).
- ******************************************************************************/
+ */
 #ifndef APP_H
 #define APP_H
 

@@ -1,13 +1,10 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file main.c
  * @brief main() belepesi pont (Silicon Labs super loop).
- *******************************************************************************
+ *
  * A tanszeki minta main.c-jevel megegyezo szerkezet: a Silicon Labs
  * rendszer inicializalasa, majd az alkalmazas super loopja.
- ******************************************************************************/
+ */
 #include "sl_component_catalog.h"
 #include "sl_system_init.h"
 #include "app.h"

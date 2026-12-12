@@ -1,7 +1,4 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file protocol.h
  * @brief Arkanoid - STK3700 <-> Linux soros (UART) protokoll.
  *
@@ -16,7 +13,7 @@
  *
  *   Irany: STK3700 -> Linux  (a kartya nyomogombjai)
  *   Irany: Linux   -> STK3700 (a jatekallas a kartya kijelzojere)
- ******************************************************************************/
+ */
 #ifndef ARKANOID_PROTOCOL_H
 #define ARKANOID_PROTOCOL_H
 

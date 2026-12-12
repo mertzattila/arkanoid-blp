@@ -1,17 +1,14 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file game.h
  * @brief Arkanoid kartya-oldali logika: gombok -> UART, UART -> kijelzo.
  *
  * @details
- *   A tenyleges jatek a Linux oldalon fut. A kartya feladata ketteos:
+ *   A tenyleges jatek a Linux oldalon fut. A kartya feladata kettos:
  *     1. a ket nyomogomb (PB0, PB1) lenyomasat vezerlo parancskent elkuldeni
  *        a Linux programnak (balra / jobbra mozgatas),
  *     2. a Linuxtol erkezo jatekallast (pontszam, eletek, szint, allapot)
  *        a szegmenses LCD-n megjeleniteni.
- ******************************************************************************/
+ */
 #ifndef GAME_H
 #define GAME_H
 

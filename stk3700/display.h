@@ -1,10 +1,7 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file display.h
  * @brief Az STK3700 szegmenses LCD kezelese az Arkanoid jatekallashoz.
- ******************************************************************************/
+ */
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
