@@ -32,7 +32,7 @@ A `-r 4` négy téglasort, a `-s 90` 90 ms-os labdalépési időközt (kisebb = 
 
 | Művelet | Terminál | STK3700 |
 |---|---|---|
-| Ütő balra / jobbra | `a` / `d` | PB0 / PB1 |
+| Ütő balra / jobbra | `a` / `d` vagy `←` / `→` | PB0 / PB1 |
 | Indítás / új menet előkészítése | szóköz | |
 | Szünet / folytatás | `p` | |
 | Kilépés | `q` | |

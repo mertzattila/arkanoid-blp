@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Soros port (UART) megnyitasa es allapotkuldes az STK3700 kartyanak.
 
 #ifndef ARKANOID_SERIAL_H
 #define ARKANOID_SERIAL_H

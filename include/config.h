@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Jatekbeallitasok, palyakonstansok es konfiguracios fuggvenyek.
 
 #ifndef ARKANOID_CONFIG_H
 #define ARKANOID_CONFIG_H

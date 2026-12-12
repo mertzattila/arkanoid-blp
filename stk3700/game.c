@@ -59,11 +59,12 @@ static void refresh_text(void)
       display_text("WIN");
       break;
     case PROTO_STATE_GAMEOVER:
-      display_text("GAMEOVER");
+      /* A felso szegmenses LCD csak 7 karakteres, a "GAMEOVER" levagodna. */
+      display_text("OVER");
       break;
     case PROTO_STATE_RUNNING:
     default:
-      /* futas kozben az eleteket mutatjuk, pl. "LIFE 3" */
+      /* futas kozben az eleteket mutatjuk, pl. "LIFE 3" (egy jegy, hogy biztos elferjen) */
       strcpy(buf, "LIFE ");
       buf[5] = (char)('0' + (last_lives % 10U));
       buf[6] = '\0';
@@ -82,6 +83,8 @@ static void process_line(const char *line)
     return;
   }
 
+  /* Az elso karakter mondja meg az uzenet tipusat (S/V/T/M), utana jon az ertek.
+   * Az LCD-t csak akkor irjuk ujra, ha tenyleg valtozott valami, ne villogjon feleslegesen. */
   char prefix = line[0];
   const char *value = line + 1;
 
@@ -136,6 +139,8 @@ void game_init(void)
 /// @brief Feldolgoz egy beerkezett soros bajtot.
 void game_handle_rx(uint8_t character)
 {
+  /* A Linux '\n'-nel lezart sorokban kuld (pl. "S120\n"), ezert addig gyujtjuk
+   * a bajtokat, amig meg nem jon az ujsor, es csak akkor dolgozzuk fel. */
   if (character == '\n') {
     /* sor vege: lezarjuk es feldolgozzuk */
     rx_line[rx_len] = '\0';
@@ -146,7 +151,7 @@ void game_handle_rx(uint8_t character)
   } else if (rx_len < RX_LINE_MAX - 1) {
     rx_line[rx_len++] = (char)character;
   } else {
-    /* tul hosszu sor (zaj?): eldobjuk es ujrakezdjuk */
+    /* ha zaj miatt tul hosszu sor jonne, inkabb eldobjuk es tiszta lappal kezdunk */
     rx_len = 0;
   }
 }

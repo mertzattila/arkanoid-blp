@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Eredmenytabla (scoreboard.txt) mentese es rendezett kiirasa.
 
 #ifndef ARKANOID_SCOREBOARD_H
 #define ARKANOID_SCOREBOARD_H

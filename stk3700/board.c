@@ -40,8 +40,8 @@
 #define UART_RX_PORT gpioPortE
 #define UART_RX_PIN 1
 
-/// @brief 32 byte-os korpuffer merete a UART0 RX szamara
-#define RX_BUFFER_SIZE 32
+/// @brief 128 byte-os korpuffer a UART0 RX-hez (boven eleg, gyors jateknal sem telik be).
+#define RX_BUFFER_SIZE 128
 
 /// @brief A szoftveres TX korpuffer merete (hosszabb uzenetekhez is eleg)
 #define TX_BUFFER_SIZE 128
@@ -80,9 +80,12 @@ static volatile bool btn1_pressed_event = false; /* PB1 (jobb) */
  */
 void UART0_RX_IRQHandler(void)
 {
+  /* Kiolvassuk a beerkezett bajtot, es csak az RXDATAV flaget toroljuk,
+   * a tobbi megszakitas-jelzohoz ne nyuljunk. */
   uint8_t incoming_byte = USART_RxDataGet(UART0);
-  USART_IntClear(UART0, _USART_IFC_MASK);
+  USART_IntClear(UART0, USART_IF_RXDATAV);
 
+  /* Korpuffer: ha a kovetkezo irasi pozicio elerne az olvasasit (tail), tele vagyunk. */
   uint16_t next_head = (rx_head + 1) % RX_BUFFER_SIZE;
 
   if (next_head != rx_tail) {
@@ -183,6 +186,8 @@ bool board_read_char(uint8_t *character)
 {
   bool received = false;
 
+  /* Az RX ISR barmikor belerondithatna a head/tail indexekbe, ezert itt
+   * rovid idore tiltjuk a megszakitasokat (kritikus szakasz). */
   CORE_CRITICAL_SECTION(
     if (rx_head != rx_tail) {
       *character = rx_buffer[rx_tail];
@@ -201,7 +206,9 @@ BoardStatus board_write(const char *message)
     return BOARD_OK;
   }
 
-  /* a TX ISR kozben szabadithat fel helyet, ezert elol lementjuk a tail-t */
+  /* A TX ISR kozben fogyaszthat a pufferbol, ezert elore lementjuk a tail-t,
+   * es egy masolat-indexszel irjuk be a karaktereket - ha nem fer bele az egesz
+   * uzenet, nem marad bent felbevagva. */
   const uint16_t tail = tx_tail;
   uint16_t write_index = tx_head;
 
@@ -216,7 +223,8 @@ BoardStatus board_write(const char *message)
     message++;
   }
 
-  /* az egesz uzenet publikalasa es a TX megszakitas engedelyezese egyben */
+  /* Egyszerre elositjuk az uj head-et es engedelyezzuk a TXBL megszakitast,
+   * innentol az ISR kuldi ki a bajtokat a hatterben. */
   CORE_CRITICAL_SECTION(
     tx_head = write_index;
     USART_IntEnable(UART0, USART_IEN_TXBL);

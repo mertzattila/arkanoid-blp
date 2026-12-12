@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Parancssori kapcsolok (getopt) es interaktiv terminalos menu.
 
 #include <errno.h>
 #include <stdio.h>
@@ -14,6 +14,8 @@ static int number(const char *text, int min, int max)
 {
     char *end;
     errno = 0;
+    /* strtol jobb mint az atoi, mert itt latjuk, ha nem szam volt (end == text),
+     * maradt mogotte szemet (*end != '\0'), vagy tulcsordult (errno != 0). */
     long value = strtol(text, &end, 10);
     if (errno || end == text || *end != '\0' || value < min || value > max)
         return -1;
@@ -46,7 +48,7 @@ static void help(const char *program)
            "  -u nev      Jatekos neve (legfeljebb %d bajt)\n"
            "  -H          Eredmenytabla\n"
            "  -h          Sugo\n"
-           "Jatek: a/d mozgas, szokoz inditas, p szunet, q kilepes.\n",
+           "Jatek: a/d vagy nyilak mozgas, szokoz inditas, p szunet, q kilepes.\n",
            program, MAX_BRICK_ROWS, MIN_SPEED_MS, MAX_SPEED_MS,
            MIN_BAUD, MAX_BAUD, PLAYER_SIZE - 1);
 }
@@ -63,6 +65,7 @@ int config_parse(config_t *cfg, int argc, char **argv)
         return 1;
     }
 
+    /* A kettospont azt jelenti a getopt-nak, hogy az adott kapcsolo erteket var (optarg). */
     int option;
     while ((option = getopt(argc, argv, "r:s:d:b:u:mHh")) != -1) {
         switch (option) {
@@ -127,6 +130,8 @@ static int ask(const char *label, int *value, int min, int max)
         if (!fgets(input, sizeof(input), stdin))
             return -1;
         char *newline = strchr(input, '\n');
+        /* Ha nem fert bele a sor a pufferbe, kitakaritjuk a maradekot sorvegeig,
+         * kulonben a kovetkezo kerdesnel olvasna be a maradek karaktereket. */
         if (!newline && !feof(stdin)) {
             int c;
             while ((c = getchar()) != '\n' && c != EOF) {}

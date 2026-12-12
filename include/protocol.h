@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Linux es STK3700 kozotti soros (UART) kommunikacios protokoll.
 
 #ifndef ARKANOID_PROTOCOL_H
 #define ARKANOID_PROTOCOL_H
