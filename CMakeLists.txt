@@ -9,6 +9,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # fejlecek helye
 include_directories(include)
 
+# POSIX + Linux kiterjesztesek (clock_gettime, sigaction, getopt, termios2) szigoru C11 mellett is
+add_compile_definitions(_DEFAULT_SOURCE)
+
 # forditasi figyelmeztetesek bekapcsolasa (tiszta kod)
 add_compile_options(-Wall -Wextra)
 

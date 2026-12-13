@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Jatekbeallitasok, palyakonstansok es konfiguracios fuggvenyek.
 
 #ifndef ARKANOID_CONFIG_H
 #define ARKANOID_CONFIG_H
@@ -11,9 +11,15 @@
 #define MAX_BRICK_ROWS 10
 #define BRICK_COLS 10
 #define PLAYER_SIZE 32
+#define DEVICE_SIZE 128
+
+#define MIN_SPEED_MS 40
+#define MAX_SPEED_MS 500
+#define MIN_BAUD 9600
+#define MAX_BAUD 921600
 
 typedef struct {
-    const char *device;
+    char device[DEVICE_SIZE];
     int baud;
     int speed_ms;
     int rows;

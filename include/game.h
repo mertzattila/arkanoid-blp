@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Arkanoid jatekallapot-tipusok es jateklogika interfesz.
 
 #ifndef ARKANOID_GAME_H
 #define ARKANOID_GAME_H

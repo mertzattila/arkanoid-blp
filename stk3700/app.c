@@ -1,7 +1,4 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file app.c
  * @brief Felso szintu alkalmazas-fuggvenyek az Arkanoid kartya-oldalahoz.
  *
@@ -9,7 +6,7 @@
  *   A super loop ket feladatot vegez folyamatosan, nem-blokkolo modon:
  *     1. feldolgozza a Linuxtol UART-on erkezo jatekallast (es kijelzi),
  *     2. figyeli a nyomogombokat es elkuldi a vezerlo parancsokat Linuxnak.
- ******************************************************************************/
+ */
 
 #include "app.h"
 

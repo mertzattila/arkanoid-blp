@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Arkanoid jateklogika (uto, labda, teglak, utkozesek).
 
 #include "game.h"
 #include "protocol.h"
@@ -64,7 +64,9 @@ bool game_command(game_t *game, const config_t *cfg, char command)
     }
 }
 
-/* Egy tegla harom karakter, utana egy ures hely kovetkezik. */
+/* A teglak x=2-tol indulnak: 3 karakter szeles egy tegla ("###") es 1 szokoz kozotte,
+ * vagyis 4 oszloponkent ismetlodnek. Emiatt (x-2)/4 adja a tegla oszlopat,
+ * (x-2)%4 < 3 pedig megmondja, hogy magan a teglan vagyunk-e (nem a kozotti resben). */
 /// @brief Ellenorzi, hogy van-e tegla a megadott koordinatan.
 bool game_has_brick(const game_t *game, const config_t *cfg, int x, int y)
 {
@@ -102,7 +104,10 @@ bool game_step(game_t *game, const config_t *cfg)
         ny = game->y;
     }
 
-    /* Eloszor az oldalso erinteseket, utana az atlos cellat nezem. */
+    /* Tengelyenkenti utkozesvizsgalat (tunneling ellen):
+     * mivel a labda atlosan lep (dx, dy), eloszor megnezzuk, hogy fuggolegesen (x, ny)
+     * vagy vizszintesen (nx, y) utkozik-e teglaval. Csak ha egyik sem talalt, akkor
+     * nezzuk az atlos sarokcellat (nx, ny) - igy nem tud "atcsuszni" ket tegla sarka kozt. */
     bool hit_y = ny != game->y && hit_brick(game, cfg, game->x, ny);
     bool hit_x = nx != game->x && hit_brick(game, cfg, nx, game->y);
     if (hit_y) {
@@ -120,6 +125,8 @@ bool game_step(game_t *game, const config_t *cfg)
         ny = game->y;
     }
 
+    /* Uto utkozes: ha lefele jon a labda es eleri az uto sorat az uto szelessegen belul,
+     * visszapattan felfele. A ket szelen (elso/utolso 2 karakter) iranyt is lehet valtani. */
     if (ny == PADDLE_Y && game->dy > 0 &&
         nx >= game->paddle_x && nx < game->paddle_x + PADDLE_WIDTH) {
         game->dy = -1;

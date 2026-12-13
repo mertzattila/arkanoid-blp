@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Eredmenytabla (scoreboard.txt) fajlkezeles es top 10 rendezes.
 
 #include <stdio.h>
 #include <string.h>
@@ -36,10 +36,13 @@ void scoreboard_print(void)
         char line[128];
         while (fgets(line, sizeof(line), file)) {
             score_t entry = {0};
+            /* A %31[^\r\n] sorvegeig olvassa a nevet (igy szokoz is lehet benne),
+             * es max 31 karaktert enged, hogy ne tudjon tulcsordulni a puffer. */
             if (sscanf(line, "%d %31[^\r\n]", &entry.score, entry.name) != 2)
                 continue;
 
-            /* A tiz legjobb eredmenyt pontszam szerint szurjuk be. */
+            /* Beszuro rendezes kozvetlenul a top 10 tombbe: megkeressuk, hanyadik
+             * helyre fer be a pontszam, a mogotte levoket eggyel hatrebb toljuk. */
             int index = 0;
             while (index < count && best[index].score >= entry.score)
                 index++;

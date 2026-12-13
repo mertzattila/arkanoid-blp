@@ -1,7 +1,4 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file display.c
  * @brief Az STK3700 szegmenses LCD kezelese az Arkanoid jatekallashoz.
  *
@@ -10,7 +7,7 @@
  *   (SegmentLCD_Write), az also, numerikus kijelzore pedig a pontszamot
  *   (SegmentLCD_Number). A jatek logikaja a Linux oldalon fut; ez a modul
  *   csak a Linuxtol kapott allast jeleniti meg.
- ******************************************************************************/
+ */
 
 #include "display.h"
 

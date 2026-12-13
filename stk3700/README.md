@@ -70,7 +70,7 @@ Linux oldalról kezeljük.)
 
 - **Alsó, numerikus kijelző:** aktuális pontszám (`S` üzenetből).
 - **Felső, alfanumerikus kijelző:** az állapottól függően
-  `LIFE <n>` (futás közben), `PAUSE`, `WIN` vagy `GAMEOVER`.
+  `LIFE <n>` (futás közben), `PAUSE`, `WIN` vagy `OVER`.
 
 ## Kapcsolat a tanszéki mintákkal
 

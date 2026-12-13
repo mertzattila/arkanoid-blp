@@ -1,9 +1,6 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file board.c
- * @brief Hardver absztrakcios reteg (HAL) az EFM32 (Giant Gecko) perifériakhoz.
+ * @brief Hardver absztrakcios reteg (HAL) az EFM32 (Giant Gecko) periferiakhoz.
  *
  * @details
  *   Elvalasztja a hardver-specifikus regiszterbeallitasokat (GPIO, UART,
@@ -12,7 +9,7 @@
  *
  *   A UART es az idoalap resze a tanszeki mintabol szarmazik; a ket
  *   nyomogomb (PB0, PB1) kezelese az Arkanoidhoz lett hozzaadva.
- ******************************************************************************/
+ */
 
 #include "board.h"
 
@@ -43,8 +40,8 @@
 #define UART_RX_PORT gpioPortE
 #define UART_RX_PIN 1
 
-/// @brief 32 byte-os korpuffer merete a UART0 RX szamara
-#define RX_BUFFER_SIZE 32
+/// @brief 128 byte-os korpuffer a UART0 RX-hez (boven eleg, gyors jateknal sem telik be).
+#define RX_BUFFER_SIZE 128
 
 /// @brief A szoftveres TX korpuffer merete (hosszabb uzenetekhez is eleg)
 #define TX_BUFFER_SIZE 128
@@ -76,17 +73,19 @@ static volatile bool btn1_pressed_event = false; /* PB1 (jobb) */
 /// *************************   INTERRUPT HANDLERS   *****************************
 /// ****************************************************************************
 
-/// ***********************************************************************/**
+/**
  * @brief UART0 vetel (RX) megszakitas-kezelo.
  * @details A beerkezo byte-ot a korpufferbe teszi; ha a puffer tele van,
  *          eldobja az uj byte-ot a legregebbi olvasatlan adat megorzesere.
- ******************************************************************************/
-/// @brief Kiszolgalja az UART veteli megszakitasat.
+ */
 void UART0_RX_IRQHandler(void)
 {
+  /* Kiolvassuk a beerkezett bajtot, es csak az RXDATAV flaget toroljuk,
+   * a tobbi megszakitas-jelzohoz ne nyuljunk. */
   uint8_t incoming_byte = USART_RxDataGet(UART0);
-  USART_IntClear(UART0, _USART_IFC_MASK);
+  USART_IntClear(UART0, USART_IF_RXDATAV);
 
+  /* Korpuffer: ha a kovetkezo irasi pozicio elerne az olvasasit (tail), tele vagyunk. */
   uint16_t next_head = (rx_head + 1) % RX_BUFFER_SIZE;
 
   if (next_head != rx_tail) {
@@ -95,13 +94,12 @@ void UART0_RX_IRQHandler(void)
   }
 }
 
-/// ***********************************************************************/**
+/**
  * @brief UART0 adas (TX) megszakitas-kezelo.
  * @details Amikor a hardver TX puffere ures (TXBL), a szoftveres
  *          korpufferbol tolti fel. Ha nincs tobb adat, letiltja a TXBL
  *          megszakitast.
- ******************************************************************************/
-/// @brief Kiszolgalja az UART kuldesi megszakitasat.
+ */
 void UART0_TX_IRQHandler(void)
 {
   if (tx_head != tx_tail) { /* van olvasatlan adat */
@@ -112,10 +110,9 @@ void UART0_TX_IRQHandler(void)
   }
 }
 
-/// ***********************************************************************/**
+/**
  * @brief SysTick idozito megszakitas-kezelo (1 ms-enkent).
- ******************************************************************************/
-/// @brief Frissiti az ezredmasodperces idoszamlalot.
+ */
 void SysTick_Handler(void)
 {
   msTicks++;
@@ -125,10 +122,9 @@ void SysTick_Handler(void)
 /// *************************   LOCAL FUNCTIONS   ********************************
 /// ****************************************************************************
 
-/// ***********************************************************************/**
+/**
  * @brief GPIO labak inicializalasa (UART labak, nyomogombok, VCOM).
- ******************************************************************************/
-/// @brief Beallitja a kartya GPIO labait.
+ */
 static void gpio_init(void)
 {
   CMU_ClockEnable(cmuClock_GPIO, 1);
@@ -142,10 +138,9 @@ static void gpio_init(void)
    * software component intezi (a sl_system_init() hivja az init-jet). */
 }
 
-/// ***********************************************************************/**
+/**
  * @brief UART0 inicializalasa 115200 baud, 8N1, RX megszakitassal.
- ******************************************************************************/
-/// @brief Inicializalja az UART periferiat.
+ */
 static void uart_init(void)
 {
   USART_InitAsync_TypeDef init = USART_INITASYNC_DEFAULT;
@@ -191,6 +186,8 @@ bool board_read_char(uint8_t *character)
 {
   bool received = false;
 
+  /* Az RX ISR barmikor belerondithatna a head/tail indexekbe, ezert itt
+   * rovid idore tiltjuk a megszakitasokat (kritikus szakasz). */
   CORE_CRITICAL_SECTION(
     if (rx_head != rx_tail) {
       *character = rx_buffer[rx_tail];
@@ -209,7 +206,9 @@ BoardStatus board_write(const char *message)
     return BOARD_OK;
   }
 
-  /* a TX ISR kozben szabadithat fel helyet, ezert elol lementjuk a tail-t */
+  /* A TX ISR kozben fogyaszthat a pufferbol, ezert elore lementjuk a tail-t,
+   * es egy masolat-indexszel irjuk be a karaktereket - ha nem fer bele az egesz
+   * uzenet, nem marad bent felbevagva. */
   const uint16_t tail = tx_tail;
   uint16_t write_index = tx_head;
 
@@ -224,7 +223,8 @@ BoardStatus board_write(const char *message)
     message++;
   }
 
-  /* az egesz uzenet publikalasa es a TX megszakitas engedelyezese egyben */
+  /* Egyszerre elositjuk az uj head-et es engedelyezzuk a TXBL megszakitast,
+   * innentol az ISR kuldi ki a bajtokat a hatterben. */
   CORE_CRITICAL_SECTION(
     tx_head = write_index;
     USART_IntEnable(UART0, USART_IEN_TXBL);
@@ -243,7 +243,7 @@ BoardStatus board_write_byte(uint8_t byte)
   return board_write(buf);
 }
 
-/// ***********************************************************************/**
+/**
  * @brief A Simple Button komponens callback-je gombesemenyre.
  *
  * @details
@@ -253,8 +253,7 @@ BoardStatus board_write_byte(uint8_t byte)
  *   jelzot a board_button_take_* fuggveny olvassa ki es torli.
  *
  * @param[in] handle A valtozast kivalto gomb peldanya.
- ******************************************************************************/
-/// @brief Fogadja a nyomogomb allapotvaltozasat.
+ */
 void sl_button_on_change(const sl_button_t *handle)
 {
   if (sl_button_get_state(handle) == SL_SIMPLE_BUTTON_PRESSED) {

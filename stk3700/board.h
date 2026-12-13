@@ -1,7 +1,4 @@
-/// @file
-/// @brief STK3700 firmware-modul.
-
-/// ***********************************************************************/**
+/**
  * @file board.h
  * @brief Hardver absztrakcios reteg (HAL) az STK3700 (Giant Gecko) kartyahoz.
  *
@@ -12,7 +9,7 @@
  *
  *   Ez a modul a tanszeki "Banánfa" minta HAL-jabol szarmazik, kiegeszitve
  *   a ket nyomogomb (PB0, PB1) kezelesevel, amire az Arkanoidnak szuksege van.
- ******************************************************************************/
+ */
 #ifndef BOARD_H
 #define BOARD_H
 

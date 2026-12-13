@@ -1,5 +1,5 @@
 /// @file
-/// @brief Linuxos Arkanoid-modul.
+/// @brief Linux es STK3700 kozotti soros (UART) kommunikacios protokoll.
 
 #ifndef ARKANOID_PROTOCOL_H
 #define ARKANOID_PROTOCOL_H
@@ -8,7 +8,7 @@
  *  Arkanoid - Linux <-> STK3700 (Giant Gecko) soros protokoll
  * ---------------------------------------------------------------------------
  *  A Linux program es a mikrokontroller UART-on (soros porton) keresztul
- *  kommunikal. A protokoll szandekosan egyszeru: minden uzenet egyetlen
+ *  kommunikal. A protokoll szandekosan egyszeru: minden uzenet nehany
  *  ASCII karakter, hogy a mikrokontroller oldalon is trivialis legyen a
  *  feldolgozas (nincs szukseg keretezesre, CRC-re, allapotgepre).
  *
